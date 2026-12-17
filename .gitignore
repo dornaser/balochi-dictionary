@@ -6,3 +6,4 @@ dist
 android/app/build
 *.tsbuildinfo
 data/dist
+.expo
