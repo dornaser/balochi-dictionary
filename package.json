@@ -2,5 +2,7 @@
   "name": "balochi-dictionary",
   "private": true,
   "version": "1.0.0",
-  "scripts": {}
+  "scripts": {
+      "data": "pnpm --filter api exec tsx scripts/export-json.ts ../mobile/assets/db/dictionary.json"
+  }
 }
