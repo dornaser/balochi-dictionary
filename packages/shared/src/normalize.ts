@@ -1,20 +1,22 @@
 /**
- * نرمال‌سازی متن برای جست‌وجو
- * هدف: چند شکل نوشتاری یک کلمه، به یک شکل واحد تبدیل شود.
+ * نرمال‌سازی متن بلوچی، فارسی و انگلیسی
+ *
+ * normalize: برای جست‌وجو (شکل‌های مختلف یک حرف یکی می‌شوند)
+ * canonical: برای ذخیره (املای اصلی کلمه حفظ می‌شود)
  */
 
-// حذف اعراب، کشیده و نشانه‌های بدون اثر در جست‌وجو
+// اعراب، کشیده، نیم‌فاصله و نشانه‌های نامرئی
 const DIACRITICS =
   /[\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u200C\u200D\u200E\u200F]/g;
 
-// یکسان‌سازی حروف عربی/فارسی/بلوچی که شکل مشابه دارند
+// یکسان‌سازی حروف مشابه
 const CHAR_MAP: Record<string, string> = {
   // ی
   ي: "ی",
   ى: "ی",
   ئ: "ی",
   ێ: "ی",
-  ېٰ: "ی",
+  ې: "ی",
   ے: "ی",
   // ک
   ك: "ک",
@@ -30,47 +32,42 @@ const CHAR_MAP: Record<string, string> = {
   آ: "ا",
   // و
   ؤ: "و",
+  ۆ: "و",
 };
 
-// ارقام فارسی و عربی → انگلیسی
-const DIGITS: Record<string, string> = {
-  "۰": "0",
-  "۱": "1",
-  "۲": "2",
-  "۳": "3",
-  "۴": "4",
-  "۵": "5",
-  "۶": "6",
-  "۷": "7",
-  "۸": "8",
-  "۹": "9",
-  "٠": "0",
-  "١": "1",
-  "٢": "2",
-  "٣": "3",
-  "٤": "4",
-  "٥": "5",
-  "٦": "6",
-  "٧": "7",
-  "٨": "8",
-  "٩": "9",
-};
+// رقم‌های فارسی (۰-۹) و عربی (٠-٩) به انگلیسی
+function toLatinDigits(text: string): string {
+  return text.replace(/[۰-۹٠-٩]/g, (d) => {
+    const code = d.charCodeAt(0);
+    return String(code >= 0x06f0 ? code - 0x06f0 : code - 0x0660);
+  });
+}
 
+/** شکل ساده‌شده برای جست‌وجو */
 export function normalize(input: string): string {
   if (!input) return "";
 
-  let text = input.normalize("NFKC");
-
-  text = text.replace(DIACRITICS, "");
+  const text = input.normalize("NFKC").replace(DIACRITICS, "");
 
   let out = "";
   for (const ch of text) {
-    out += CHAR_MAP[ch] ?? DIGITS[ch] ?? ch;
+    out += CHAR_MAP[ch] ?? ch;
   }
 
-  return out
+  return toLatinDigits(out)
     .toLowerCase()
     .replace(/[^\p{L}\p{N}\s]/gu, " ") // حذف علائم نگارشی
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** شکل استاندارد املا برای ذخیره (ے و ێ و ۆ حفظ می‌شوند) */
+export function canonical(input: string | null | undefined): string {
+  return (input ?? "")
+    .normalize("NFC")
+    .replace(/[\u0640\u200E\u200F]/g, "")
+    .replace(/[يى]/g, "ی")
+    .replace(/ك/g, "ک")
     .replace(/\s+/g, " ")
     .trim();
 }

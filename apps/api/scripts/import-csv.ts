@@ -2,7 +2,7 @@ import 'dotenv/config';
 import { readFileSync } from 'fs';
 import { parse } from 'csv-parse/sync';
 import { Pool } from 'pg';
-import { normalize } from '@balochi/shared';
+import { normalize, canonical } from '@balochi/shared';
 
 const file = process.argv[2];
 if (!file) {
@@ -41,7 +41,7 @@ async function main() {
     await client.query('BEGIN');
 
     for (const [i, r] of rows.entries()) {
-      const balochi = r.balochi?.trim();
+      const balochi = canonical(r.balochi);
       if (!balochi) {
         console.warn(`ردیف ${i + 2}: کلمه بلوچی خالی است، رد شد`);
         skipped++;
@@ -51,8 +51,11 @@ async function main() {
       const res = await client.query(
         `INSERT INTO entries (balochi, balochi_norm, pos, example_balochi, example_fa, note)
          VALUES ($1, $2, $3, $4, $5, $6)
-         ON CONFLICT (balochi_norm, pos)
-         DO UPDATE SET balochi = EXCLUDED.balochi
+         ON CONFLICT (balochi, (COALESCE(pos, '')))
+         DO UPDATE SET
+           example_balochi = COALESCE(EXCLUDED.example_balochi, entries.example_balochi),
+           example_fa      = COALESCE(EXCLUDED.example_fa, entries.example_fa),
+           note            = COALESCE(EXCLUDED.note, entries.note)
          RETURNING id`,
         [
           balochi,
@@ -71,7 +74,7 @@ async function main() {
         ['en', r.en],
       ] as const) {
         for (const t of split(col)) {
-          await client.query(
+          const ins = await client.query(
             `INSERT INTO translations (entry_id, lang, text, text_norm)
              SELECT $1, $2, $3, $4
              WHERE NOT EXISTS (
@@ -80,7 +83,7 @@ async function main() {
              )`,
             [entryId, lang, t, normalize(t)],
           );
-          translations++;
+          translations += ins.rowCount ?? 0;
         }
       }
     }
