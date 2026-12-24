@@ -7,9 +7,11 @@ CREATE TABLE IF NOT EXISTS entries (
   pos             TEXT,
   example_balochi TEXT,
   example_fa      TEXT,
-  note            TEXT,
-  UNIQUE (balochi_norm, pos)
+  note            TEXT
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_entries_word_pos
+  ON entries (balochi, (COALESCE(pos, '')));
 
 CREATE TABLE IF NOT EXISTS translations (
   id         SERIAL PRIMARY KEY,
