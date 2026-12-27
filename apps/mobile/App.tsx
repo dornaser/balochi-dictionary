@@ -7,6 +7,7 @@ import {
   Pressable,
   StyleSheet,
   ActivityIndicator,
+  Image,
   Keyboard,
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
@@ -50,6 +51,9 @@ const C = {
   border: "#EFE4D8",
 };
 
+const LOGO = require("./assets/icon.png");
+const SPLASH_MS = 1800;
+
 const F = { regular: "Vazirmatn_400Regular", bold: "Vazirmatn_700Bold" };
 
 /** نوار لوزی‌ها، الهام‌گرفته از سوزن‌دوزی بلوچی */
@@ -60,6 +64,23 @@ function Pattern() {
       {Array.from({ length: 48 }, (_, i) => (
         <View key={i} style={[s.diamond, { backgroundColor: colors[i % 4] }]} />
       ))}
+    </View>
+  );
+}
+
+function Splash({ fontsLoaded }: { fontsLoaded: boolean }) {
+  return (
+    <View style={s.splash}>
+      <StatusBar style="light" />
+      <Image source={LOGO} style={s.splashLogo} />
+      {fontsLoaded && (
+        <>
+          <Text style={s.splashName}>ریشگ</Text>
+          <Text style={s.splashLatin}>Rishag</Text>
+          <Text style={s.splashSub}>واژه‌نامه‌ی بلوچی</Text>
+        </>
+      )}
+      <ActivityIndicator color={C.accent} style={s.splashSpinner} />
     </View>
   );
 }
@@ -113,6 +134,13 @@ export default function App() {
   const [dir, setDir] = useState<Direction>("fa-bal");
   const [query, setQuery] = useState("");
 
+  const [splashDone, setSplashDone] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setSplashDone(true), SPLASH_MS);
+    return () => clearTimeout(timer);
+  }, []);
+
   useEffect(() => {
     getEngine()
       .then(setEngine)
@@ -131,12 +159,8 @@ export default function App() {
       </View>
     );
   }
-  if (!engine || !fontsLoaded) {
-    return (
-      <View style={s.center}>
-        <ActivityIndicator size="large" color={C.primary} />
-      </View>
-    );
+  if (!engine || !fontsLoaded || !splashDone) {
+    return <Splash fontsLoaded={fontsLoaded} />;
   }
 
   const tab = TABS.find((t) => t.key === dir)!;
@@ -148,8 +172,13 @@ export default function App() {
         <StatusBar style="light" />
 
         <SafeAreaView edges={["top"]} style={s.header}>
-          <Text style={s.title}>واژه‌نامه‌ی بلوچی</Text>
-          <Text style={s.subtitle}>فارسی · انگلیسی · بلوچی</Text>
+          <View style={s.brand}>
+            <Image source={LOGO} style={s.logo} />
+            <View>
+              <Text style={s.title}>ریشگ</Text>
+              <Text style={s.subtitle}>واژه‌نامه‌ی بلوچی</Text>
+            </View>
+          </View>
 
           <View style={s.search}>
             <View style={s.icon}>
@@ -253,20 +282,61 @@ const s = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 18,
   },
+  brand: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 12,
+    marginTop: 12,
+    marginBottom: 14,
+  },
+  logo: {
+    width: 52,
+    height: 52,
+    borderRadius: 14,
+    borderWidth: 2,
+    borderColor: C.accent,
+  },
   title: {
     fontFamily: F.bold,
     fontSize: 24,
+    lineHeight: 36,
     color: "#fff",
-    textAlign: "center",
-    marginTop: 12,
+    textAlign: "right",
   },
   subtitle: {
     fontFamily: F.regular,
-    fontSize: 13,
+    fontSize: 12,
     color: C.soft,
-    textAlign: "center",
-    marginBottom: 14,
+    textAlign: "right",
   },
+
+  splash: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: C.primary,
+  },
+  splashLogo: { width: 144, height: 144, borderRadius: 32, marginBottom: 20 },
+  splashName: {
+    fontFamily: F.bold,
+    fontSize: 40,
+    lineHeight: 62,
+    color: "#fff",
+  },
+  splashLatin: {
+    fontFamily: F.regular,
+    fontSize: 16,
+    letterSpacing: 4,
+    color: C.accent,
+  },
+  splashSub: {
+    fontFamily: F.regular,
+    fontSize: 14,
+    color: C.soft,
+    marginTop: 12,
+  },
+  splashSpinner: { marginTop: 32 },
 
   search: {
     flexDirection: "row-reverse",
