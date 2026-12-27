@@ -25,7 +25,8 @@
     "plugins": [
       "expo-sqlite",
       "expo-asset",
-      "expo-font"
+      "expo-font",
+      "./plugins/no-rtl.js"
     ],
     "extra": {
       "eas": {

@@ -4,7 +4,7 @@ import {
   Text,
   TextInput,
   FlatList,
-  TouchableOpacity,
+  Pressable,
   StyleSheet,
   ActivityIndicator,
   Keyboard,
@@ -27,31 +27,87 @@ const TABS: { key: Direction; label: string; placeholder: string }[] = [
   },
   {
     key: "en-bal",
-    label: "English ← بلوچی",
+    label: "انگلیسی ← بلوچی",
     placeholder: "Type an English word",
   },
   {
     key: "bal",
-    label: "بلوچی ← فارسی/EN",
+    label: "بلوچی ← فارسی",
     placeholder: "کلمه‌ی بلوچی را بنویسید",
   },
 ];
 
 const C = {
-  bg: "#F5F7FA",
+  bg: "#FBF6EF",
   card: "#FFFFFF",
-  primary: "#0F766E",
-  primarySoft: "#CCFBF1",
-  text: "#1F2937",
-  muted: "#6B7280",
-  border: "#E5E7EB",
+  primary: "#8E1B2E",
+  primaryDark: "#6E1323",
+  accent: "#E9A23B",
+  green: "#1F6F5C",
+  soft: "#FBEBD0",
+  text: "#2B2024",
+  muted: "#8A7B7F",
+  border: "#EFE4D8",
 };
 
+const F = { regular: "Vazirmatn_400Regular", bold: "Vazirmatn_700Bold" };
+
+/** نوار لوزی‌ها، الهام‌گرفته از سوزن‌دوزی بلوچی */
+function Pattern() {
+  const colors = [C.accent, "#FFFFFF", C.green, "#FFFFFF"];
+  return (
+    <View style={s.pattern}>
+      {Array.from({ length: 48 }, (_, i) => (
+        <View key={i} style={[s.diamond, { backgroundColor: colors[i % 4] }]} />
+      ))}
+    </View>
+  );
+}
+
+function ResultCard({ item }: { item: SearchResult }) {
+  const { entry, rank } = item;
+  return (
+    <View style={s.card}>
+      <View style={s.cardHead}>
+        <Text style={s.balochi}>{entry.balochi}</Text>
+        {entry.pos ? <Text style={s.pos}>{entry.pos}</Text> : null}
+        <View style={s.spacer} />
+        {rank === 3 && <Text style={s.similar}>مشابه</Text>}
+      </View>
+
+      <View style={s.divider} />
+
+      {entry.fa.length > 0 && (
+        <View style={s.row}>
+          <Text style={[s.badge, s.badgeFa]}>فا</Text>
+          <Text style={s.value}>{entry.fa.join("، ")}</Text>
+        </View>
+      )}
+      {entry.en.length > 0 && (
+        <View style={s.row}>
+          <Text style={[s.badge, s.badgeEn]}>EN</Text>
+          <Text style={[s.value, s.ltr]}>{entry.en.join(", ")}</Text>
+        </View>
+      )}
+      {entry.note ? <Text style={s.note}>{entry.note}</Text> : null}
+    </View>
+  );
+}
+
+function Message({ title, hint }: { title: string; hint: string }) {
+  return (
+    <View style={s.message}>
+      <View style={s.emblem}>
+        <View style={s.emblemInner} />
+      </View>
+      <Text style={s.messageTitle}>{title}</Text>
+      <Text style={s.messageHint}>{hint}</Text>
+    </View>
+  );
+}
+
 export default function App() {
-  const [fontsLoaded] = useFonts({
-    Vazirmatn_400Regular,
-    Vazirmatn_700Bold,
-  });
+  const [fontsLoaded] = useFonts({ Vazirmatn_400Regular, Vazirmatn_700Bold });
   const [engine, setEngine] = useState<SearchEngine | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [dir, setDir] = useState<Direction>("fa-bal");
@@ -84,197 +140,281 @@ export default function App() {
   }
 
   const tab = TABS.find((t) => t.key === dir)!;
-  const inputAlign = dir === "en-bal" ? "left" : "right";
+  const isEnglish = dir === "en-bal";
 
   return (
     <SafeAreaProvider>
-      <SafeAreaView style={s.container}>
-        <StatusBar style="dark" />
+      <View style={s.screen}>
+        <StatusBar style="light" />
 
-        <Text style={s.title}>واژه‌نامه‌ی بلوچی</Text>
+        <SafeAreaView edges={["top"]} style={s.header}>
+          <Text style={s.title}>واژه‌نامه‌ی بلوچی</Text>
+          <Text style={s.subtitle}>فارسی · انگلیسی · بلوچی</Text>
+
+          <View style={s.search}>
+            <View style={s.icon}>
+              <View style={s.iconRing} />
+              <View style={s.iconHandle} />
+            </View>
+            <TextInput
+              style={[s.input, { textAlign: isEnglish ? "left" : "right" }]}
+              value={query}
+              onChangeText={setQuery}
+              placeholder={tab.placeholder}
+              placeholderTextColor={C.muted}
+              selectionColor={C.accent}
+              autoCorrect={false}
+              autoCapitalize="none"
+              returnKeyType="search"
+            />
+            {query.length > 0 && (
+              <Pressable
+                style={s.clear}
+                hitSlop={8}
+                accessibilityLabel="پاک کردن"
+                onPress={() => {
+                  setQuery("");
+                  Keyboard.dismiss();
+                }}
+              >
+                <Text style={s.clearText}>✕</Text>
+              </Pressable>
+            )}
+          </View>
+        </SafeAreaView>
+        <Pattern />
 
         <View style={s.tabs}>
-          {TABS.map((t) => (
-            <TouchableOpacity
-              key={t.key}
-              style={[s.tab, dir === t.key && s.tabActive]}
-              onPress={() => setDir(t.key)}
-            >
-              <Text style={[s.tabText, dir === t.key && s.tabTextActive]}>
-                {t.label}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        <View style={s.inputWrap}>
-          <TextInput
-            style={[s.input, { textAlign: inputAlign }]}
-            value={query}
-            onChangeText={setQuery}
-            placeholder={tab.placeholder}
-            placeholderTextColor={C.muted}
-            autoCorrect={false}
-            autoCapitalize="none"
-          />
-          {query.length > 0 && (
-            <TouchableOpacity
-              style={s.clear}
-              onPress={() => {
-                setQuery("");
-                Keyboard.dismiss();
-              }}
-            >
-              <Text style={s.clearText}>✕</Text>
-            </TouchableOpacity>
-          )}
+          {TABS.map((t) => {
+            const active = dir === t.key;
+            return (
+              <Pressable
+                key={t.key}
+                style={[s.tab, active && s.tabActive]}
+                onPress={() => setDir(t.key)}
+              >
+                <Text style={[s.tabText, active && s.tabTextActive]}>
+                  {t.label}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
 
         <FlatList
           data={results}
           keyExtractor={(r) => String(r.entry.id)}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ paddingBottom: 24 }}
-          ListEmptyComponent={
-            query ? <Text style={s.empty}>نتیجه‌ای پیدا نشد</Text> : undefined
+          contentContainerStyle={s.list}
+          ListHeaderComponent={
+            results.length > 0 ? (
+              <Text style={s.count}>
+                {results.length.toLocaleString("fa-IR")} نتیجه
+              </Text>
+            ) : undefined
           }
-          renderItem={({ item }) => (
-            <View style={s.card}>
-              <View style={s.cardHead}>
-                <Text style={s.balochi}>{item.entry.balochi}</Text>
-                {item.entry.pos ? (
-                  <Text style={s.pos}>{item.entry.pos}</Text>
-                ) : null}
-              </View>
-
-              {item.rank === 3 && <Text style={s.similar}>نتیجه‌ی مشابه</Text>}
-
-              {item.entry.fa.length > 0 && (
-                <View style={s.row}>
-                  <Text style={s.label}>فارسی</Text>
-                  <Text style={s.value}>{item.entry.fa.join("، ")}</Text>
-                </View>
-              )}
-              {item.entry.en.length > 0 && (
-                <View style={s.row}>
-                  <Text style={s.label}>EN</Text>
-                  <Text style={[s.value, s.ltr]}>
-                    {item.entry.en.join(", ")}
-                  </Text>
-                </View>
-              )}
-              {item.entry.note ? (
-                <Text style={s.note}>{item.entry.note}</Text>
-              ) : null}
-            </View>
-          )}
+          ListEmptyComponent={
+            query ? (
+              <Message
+                title="نتیجه‌ای پیدا نشد"
+                hint="املای دیگری را امتحان کنید"
+              />
+            ) : (
+              <Message
+                title="کلمه‌ای را جست‌وجو کنید"
+                hint="بدون نیاز به اینترنت"
+              />
+            )
+          }
+          renderItem={({ item }) => <ResultCard item={item} />}
         />
-      </SafeAreaView>
+      </View>
     </SafeAreaProvider>
   );
 }
 
-const F = { regular: "Vazirmatn_400Regular", bold: "Vazirmatn_700Bold" };
-
 const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: C.bg },
-  center: { flex: 1, alignItems: "center", justifyContent: "center" },
+  screen: {
+    flex: 1,
+    backgroundColor: C.bg,
+    width: "100%",
+    maxWidth: 640,
+    alignSelf: "center",
+  },
+  center: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: C.bg,
+  },
+
+  header: {
+    backgroundColor: C.primary,
+    paddingHorizontal: 16,
+    paddingBottom: 18,
+  },
   title: {
     fontFamily: F.bold,
-    fontSize: 22,
-    color: C.primary,
+    fontSize: 24,
+    color: "#fff",
     textAlign: "center",
     marginTop: 12,
-    marginBottom: 8,
   },
-  tabs: { flexDirection: "row-reverse", paddingHorizontal: 12, gap: 6 },
-  tab: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: 10,
-    backgroundColor: C.card,
-    borderWidth: 1,
-    borderColor: C.border,
-    alignItems: "center",
-  },
-  tabActive: { backgroundColor: C.primary, borderColor: C.primary },
-  tabText: { fontFamily: F.regular, fontSize: 12, color: C.text },
-  tabTextActive: { color: "#fff", fontFamily: F.bold },
-  inputWrap: { margin: 12, justifyContent: "center" },
-  input: {
+  subtitle: {
     fontFamily: F.regular,
+    fontSize: 13,
+    color: C.soft,
+    textAlign: "center",
+    marginBottom: 14,
+  },
+
+  search: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
     backgroundColor: C.card,
-    paddingVertical: 12,
-    paddingHorizontal: 40,
-    borderWidth: 1,
-    borderColor: C.border,
-    borderRadius: 12,
+    borderRadius: 28,
+    paddingHorizontal: 18,
+    height: 56,
+    elevation: 4,
+  },
+  input: {
+    flex: 1,
+    minWidth: 0,
+    fontFamily: F.regular,
     fontSize: 18,
     color: C.text,
+    paddingHorizontal: 12,
+    paddingVertical: 0,
   },
-  clear: { position: "absolute", left: 12, padding: 6 },
-  clearText: { fontSize: 16, color: C.muted },
-  empty: {
+  icon: { width: 20, height: 20 },
+  iconRing: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    borderWidth: 2,
+    borderColor: C.primary,
+  },
+  iconHandle: {
+    position: "absolute",
+    width: 8,
+    height: 2,
+    backgroundColor: C.primary,
+    left: 10,
+    top: 14,
+    transform: [{ rotate: "45deg" }],
+  },
+  clear: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: C.border,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  clearText: { fontSize: 13, color: C.primaryDark },
+
+  pattern: {
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    gap: 7,
+    height: 16,
+    overflow: "hidden",
+    backgroundColor: C.primaryDark,
+  },
+  diamond: { width: 7, height: 7, transform: [{ rotate: "45deg" }] },
+
+  tabs: {
+    flexDirection: "row-reverse",
+    margin: 12,
+    padding: 4,
+    borderRadius: 16,
+    backgroundColor: C.border,
+  },
+  tab: { flex: 1, paddingVertical: 9, borderRadius: 12, alignItems: "center" },
+  tabActive: { backgroundColor: C.card, elevation: 2 },
+  tabText: { fontFamily: F.regular, fontSize: 12, color: C.muted },
+  tabTextActive: { fontFamily: F.bold, color: C.primary },
+
+  list: { paddingHorizontal: 12, paddingBottom: 32, flexGrow: 1 },
+  count: {
     fontFamily: F.regular,
-    textAlign: "center",
-    marginTop: 24,
+    fontSize: 12,
     color: C.muted,
-    fontSize: 16,
+    textAlign: "right",
+    marginBottom: 8,
+    marginRight: 4,
   },
+
   card: {
-    marginHorizontal: 12,
-    marginBottom: 10,
-    padding: 14,
-    borderRadius: 12,
+    marginBottom: 12,
+    padding: 16,
+    borderRadius: 18,
     backgroundColor: C.card,
     borderWidth: 1,
     borderColor: C.border,
+    borderRightWidth: 5,
+    borderRightColor: C.primary,
+    elevation: 2,
   },
-  cardHead: {
-    flexDirection: "row-reverse",
-    alignItems: "baseline",
-    gap: 8,
-  },
+  cardHead: { flexDirection: "row-reverse", alignItems: "center", gap: 8 },
+  spacer: { flex: 1 },
   balochi: {
     fontFamily: F.bold,
-    fontSize: 26,
-    color: C.text,
+    fontSize: 28,
+    lineHeight: 46,
+    color: C.primaryDark,
     writingDirection: "rtl",
+    flexShrink: 1,
   },
   pos: {
     fontFamily: F.regular,
     fontSize: 12,
-    color: C.primary,
-    backgroundColor: C.primarySoft,
+    color: C.green,
+    backgroundColor: "#E3F1EC",
+    paddingHorizontal: 10,
+    paddingVertical: 2,
+    borderRadius: 10,
+    overflow: "hidden",
+  },
+  similar: {
+    fontFamily: F.regular,
+    fontSize: 11,
+    color: "#8A5A0A",
+    backgroundColor: C.soft,
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 8,
     overflow: "hidden",
   },
-  similar: {
-    fontFamily: F.regular,
-    fontSize: 12,
-    color: C.muted,
-    textAlign: "right",
-    marginTop: 2,
+  divider: {
+    height: 1,
+    backgroundColor: C.border,
+    marginTop: 6,
+    marginBottom: 2,
   },
   row: {
     flexDirection: "row-reverse",
-    gap: 8,
+    alignItems: "center",
+    gap: 10,
     marginTop: 8,
-    alignItems: "baseline",
   },
-  label: {
+  badge: {
     fontFamily: F.bold,
-    fontSize: 12,
-    color: C.muted,
-    minWidth: 36,
-    textAlign: "right",
+    fontSize: 11,
+    width: 30,
+    textAlign: "center",
+    paddingVertical: 2,
+    borderRadius: 8,
+    overflow: "hidden",
   },
+  badgeFa: { color: C.primary, backgroundColor: "#F8E5E8" },
+  badgeEn: { color: C.green, backgroundColor: "#E3F1EC" },
   value: {
     flex: 1,
     fontFamily: F.regular,
     fontSize: 17,
+    lineHeight: 28,
     color: C.text,
     textAlign: "right",
     writingDirection: "rtl",
@@ -285,6 +425,26 @@ const s = StyleSheet.create({
     fontSize: 13,
     color: C.muted,
     textAlign: "right",
-    marginTop: 8,
+    marginTop: 10,
+  },
+
+  message: { flex: 1, alignItems: "center", paddingTop: 56 },
+  emblem: {
+    width: 56,
+    height: 56,
+    borderWidth: 3,
+    borderColor: C.accent,
+    transform: [{ rotate: "45deg" }],
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 28,
+  },
+  emblemInner: { width: 24, height: 24, backgroundColor: C.primary },
+  messageTitle: { fontFamily: F.bold, fontSize: 17, color: C.text },
+  messageHint: {
+    fontFamily: F.regular,
+    fontSize: 13,
+    color: C.muted,
+    marginTop: 4,
   },
 });
